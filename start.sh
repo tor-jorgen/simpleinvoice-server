@@ -11,7 +11,7 @@ help() {
   echo "-d, --no-daemon:    Do not run containers as daemons. This makes the logs visible in the console"
   echo "-l, --local-images: This will build the images for server and app locally instead of downloading images from GitHub."
   echo "                    To start it faster the next time, just start it without this option"
-  echo "-c, --cache:        Use Docker cache when building images locally. Ddefault is to disable cache to ensure everything is rebuilt"
+  echo "-c, --cache:        Use Docker cache when building images locally. Default is to disable cache to ensure everything is rebuilt"
   echo "-h, --help:         Show help"
   echo
   echo "If the startup fails, it might be because you have to little memory on your computer. Try to close other programs while you start up."

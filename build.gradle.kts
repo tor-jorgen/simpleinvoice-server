@@ -1,7 +1,10 @@
-val simpleInvoiceVersion: String by project
-val kotlinVersion: String by project
-val javaLanguageVersion: String by project
-val ktorVersion: String by project
+import org.cyclonedx.gradle.CyclonedxDirectTask
+import org.cyclonedx.model.Component as CycloneComponent
+
+val simpleInvoiceVersion = project.findProperty("simpleInvoiceVersion") as String
+val kotlinVersion = project.findProperty("kotlinVersion") as String
+val javaLanguageVersion = project.findProperty("javaLanguageVersion") as String
+val ktorVersion = project.findProperty("ktorVersion") as String
 
 plugins {
     kotlin("jvm")
@@ -9,7 +12,8 @@ plugins {
     kotlin("plugin.serialization")
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
     id("de.undercouch.download") version "5.7.0"
-    id("org.sonarqube") version "7.4.0.8496"
+    id("org.sonarqube") version "7.6.0.18749"
+    id("org.cyclonedx.bom") version "3.6.1"
 }
 
 group = "org.simpleinvoice.server"
@@ -31,12 +35,6 @@ val odt2pdfVersion = "1.1.0"
 val odt2pdfJar = "./.libs/odt2pdf-$odt2pdfVersion-all.jar"
 
 dependencies {
-//    constraints {
-//        implementation("commons-beanutils:commons-beanutils:1.11.0") {
-//            because("CVE-2025-48734")
-//        }
-//    }
-
     implementation("io.ktor:ktor-client-core")
     implementation("io.ktor:ktor-client-cio")
     implementation("io.ktor:ktor-client-content-negotiation")
@@ -59,36 +57,36 @@ dependencies {
 //    implementation("io.ktor:ktor-server-routing-openapi")
 //    implementation("io.ktor:ktor-server-openapi")
 
-    val exposedVersion = "1.4.0"
+    val exposedVersion = "1.6.1"
     implementation("org.jetbrains.exposed:exposed-core:$exposedVersion")
     implementation("org.jetbrains.exposed:exposed-jdbc:$exposedVersion")
     implementation("org.jetbrains.exposed:exposed-dao:$exposedVersion")
 
-    val h2Version = "2.4.240"
+    val h2Version = "2.5.252"
     implementation("com.h2database:h2:$h2Version")
 
     val koinVersion = "4.2.2"
     implementation("io.insert-koin:koin-ktor:$koinVersion")
     implementation("io.insert-koin:koin-logger-slf4j:$koinVersion")
 
-    val slf4jVersion = "2.0.18"
+    val slf4jVersion = "2.0.20"
     implementation("org.slf4j:slf4j-api:$slf4jVersion")
 
-    val logbackVersion = "1.6.3"
+    val logbackVersion = "1.6.8"
     implementation("ch.qos.logback:logback-classic:$logbackVersion")
 
-    val postgresVersion = "42.7.13"
+    val postgresVersion = "42.7.15"
     implementation("org.postgresql:postgresql:$postgresVersion")
 
-    val jacksonAnnotationsVersion = "2.22"
+    val jacksonAnnotationsVersion = "2.23"
     implementation("com.fasterxml.jackson.core:jackson-annotations:$jacksonAnnotationsVersion")
 
-    val jacksonVersion = "3.2.2"
+    val jacksonVersion = "3.3.0"
     implementation("tools.jackson.core:jackson-databind:$jacksonVersion")
     implementation("tools.jackson.dataformat:jackson-dataformat-yaml:$jacksonVersion")
     implementation("tools.jackson.module:jackson-module-kotlin:$jacksonVersion")
 
-    val s3Version = "1.8.35"
+    val s3Version = "1.9.53"
     implementation("aws.sdk.kotlin:s3:$s3Version")
 
     // Document conversion
@@ -107,7 +105,7 @@ dependencies {
     val angusMailVersion = "2.0.5"
     implementation("org.eclipse.angus:angus-mail:$angusMailVersion")
 
-    val flywayVersion = "13.3.0"
+    val flywayVersion = "13.13.0"
     implementation("org.flywaydb:flyway-core:$flywayVersion")
     runtimeOnly("org.flywaydb:flyway-database-postgresql:$flywayVersion")
 
@@ -119,16 +117,41 @@ dependencies {
     val assertjVersion = "3.27.7"
     testImplementation("org.assertj:assertj-core:$assertjVersion")
 
-    val mockitoVersion = "5.23.0"
+    val mockitoVersion = "5.25.0"
     testImplementation("org.mockito:mockito-core:$mockitoVersion")
 
-    val mockitoKotlinVersion = "6.3.0"
+    val mockitoKotlinVersion = "6.4.0"
     testImplementation("org.mockito.kotlin:mockito-kotlin:$mockitoKotlinVersion")
 }
+
+val generateVersionClass =
+    tasks.register("generateVersionClass") {
+        description = "Generate BuildConfig.kt with version info"
+        val outputDir = layout.buildDirectory.dir("generated/sources/version/kotlin")
+        inputs.property("version", simpleInvoiceVersion)
+        outputs.dir(outputDir)
+        doLast {
+            val file = outputDir.get().file("org/simpleinvoice/server/BuildConfig.kt").asFile
+            file.parentFile.mkdirs()
+            file.writeText(
+                """
+                |package org.simpleinvoice.server
+                |
+                |object BuildConfig {
+                |    const val VERSION: String = "$simpleInvoiceVersion"
+                |}
+                |
+                """.trimMargin(),
+            )
+        }
+    }
 
 kotlin {
     jvmToolchain {
         languageVersion.set(JavaLanguageVersion.of(javaLanguageVersion))
+    }
+    sourceSets.named("main") {
+        kotlin.srcDir(generateVersionClass)
     }
 }
 
@@ -181,4 +204,9 @@ sonar {
         property("sonar.projectName", "Simple Invoice Server")
         property("sonar.host.url", "https://sonarcloud.io")
     }
+}
+
+tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
+    projectType = CycloneComponent.Type.APPLICATION
+    includeLicenseText = true
 }

@@ -12,6 +12,8 @@ ARG USER=service
 ARG GROUP=service
 
 RUN \
+    apk update && \
+    apk upgrade --no-cache && \
     mkdir /migrations && \
     apk add --no-cache shadow && \
     groupadd -r "$GROUP" -g 1000 && \

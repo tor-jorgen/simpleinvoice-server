@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ImportHouseholdsRequest(
     @SerialName("lines_to_skip") val linesToSkip: Int,
-    val tags: List<TagRequestResponse>,
+    val tags: List<TagDTO>,
     val households: String,
+    val message: String? = null,
 )

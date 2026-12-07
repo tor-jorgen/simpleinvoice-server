@@ -184,21 +184,21 @@ Sometimes, metadata is missing, and artifacts must be added to the `<trusted-art
 Ideally checksums should be updated manually, but if you do it automatically, as above, be sure you validate the updated
 `verification-metadata.xml` before you commit it.
 
-If you get a problem with the verification, you can try to delete `gradle/verification-*.*`, and generate again, but you
-should then add the following lines to `verification-metadata.xml` below `<verify-signatures>`:
+If you get a problem with the verification, you can try to delete `gradle/verification-*.*`, and generate again, but you should then add the following lines to `verification-metadata.xml` below `<verify-signatures>`:
 
 ```xml
 
 <verification-metadata>
-    <!-- ... -->
-    <verify-signatures>true</verify-signatures>
-    <keyring-format>armored</keyring-format>
-    <key-servers enabled="false"/>
-    <trusted-artifacts>
-        <trust file=".*-sources[.]jar" regex="true"/>
-        <trust file="gradle-[0-9.]+-src.zip" regex="true"/>
-    </trusted-artifacts>
-    <!-- ... -->
+    <configuration>
+        <verify-metadata>true</verify-metadata>
+        <verify-signatures>true</verify-signatures>
+        <keyring-format>armored</keyring-format>
+        <key-servers enabled="false"/>
+        <trusted-artifacts>
+            <trust file=".*-sources[.]jar" regex="true"/>
+            <trust file="gradle-[0-9.]+-src.zip" regex="true"/>
+        </trusted-artifacts>
+        <!-- ... -->
 </verification-metadata>
 ```
 

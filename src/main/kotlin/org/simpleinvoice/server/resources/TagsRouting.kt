@@ -15,8 +15,8 @@ import kotlinx.serialization.Serializable
 import org.simpleinvoice.server.common.UUIDSerializer
 import org.simpleinvoice.server.repository.TagRepository
 import org.simpleinvoice.server.resources.model.ListResponse
-import org.simpleinvoice.server.resources.model.TagNoIdRequest
-import org.simpleinvoice.server.resources.model.TagRequestResponse
+import org.simpleinvoice.server.resources.model.TagDTO
+import org.simpleinvoice.server.resources.model.TagRequest
 import java.util.UUID
 import org.koin.ktor.ext.get as getK
 
@@ -41,29 +41,30 @@ fun Application.configureTagsRouting(repository: TagRepository = getK<TagReposit
             // Get all tags
             val activeOnly = (call.queryParameters["active_only"] ?: "false").toBoolean()
             val response =
-                ListResponse(data = repository.all(activeOnly = activeOnly).map { TagRequestResponse.fromTag(it) })
+                ListResponse(data = repository.all(activeOnly = activeOnly).map { TagDTO.fromTag(it) })
             call.respond(status = HttpStatusCode.OK, message = response)
         }
 
         post<Tags> {
             // Create a new tag
-            val tagRequest = call.receive<TagNoIdRequest>()
+            val tagRequest = call.receive<TagRequest>()
             val tag = tagRequest.toTag(UUID.randomUUID())
-            val response = TagRequestResponse.fromTag(repository.upsert(tag = tag, new = true))
+            val response = TagDTO.fromTag(repository.upsert(tag = tag, new = true, message = tagRequest.message))
             call.respond(status = HttpStatusCode.Created, message = response)
         }
 
         put<Tags.Id> { request ->
             // Update a tag
-            val tagRequest = call.receive<TagNoIdRequest>()
+            val tagRequest = call.receive<TagRequest>()
             val tag = tagRequest.toTag(request.id)
-            val response = TagRequestResponse.fromTag(repository.upsert(tag = tag, new = false))
+            val response = TagDTO.fromTag(repository.upsert(tag = tag, new = false, message = tagRequest.message))
             call.respond(status = HttpStatusCode.OK, message = response)
         }
 
         delete<Tags.Id> { request ->
             // Delete a tag
-            repository.delete(request.id)
+            val message: String? = call.queryParameters["message"]
+            repository.delete(id = request.id, message = message)
             call.respond(HttpStatusCode.NoContent)
         }
     }

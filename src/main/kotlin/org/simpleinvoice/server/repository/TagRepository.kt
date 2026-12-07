@@ -25,6 +25,7 @@ class TagRepository(
     override suspend fun upsert(
         tag: Tag,
         new: Boolean,
+        message: String?,
     ): Tag {
         val response =
             executeInTransaction {
@@ -40,11 +41,15 @@ class TagRepository(
             id = tag.id,
             item = tag,
             message = if (new) "Tag created" else "Tag updated",
+            userMessage = message,
         )
         return response
     }
 
-    override suspend fun delete(id: UUID): Boolean {
+    override suspend fun delete(
+        id: UUID,
+        message: String?,
+    ): Boolean {
         val response =
             executeInTransaction {
                 val rowsDeleted =
@@ -53,7 +58,7 @@ class TagRepository(
                     }
                 rowsDeleted == 1
             }
-        eventPublisher.publishIdEvent(id = id, message = "Tag deleted")
+        eventPublisher.publishIdEvent(id = id, message = "Tag deleted", userMessage = message)
         return response
     }
 

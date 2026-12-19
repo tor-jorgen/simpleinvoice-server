@@ -1,3 +1,7 @@
+# 2.0.1 (2026-12-19)
+
+* Updated versions in compose file
+
 # 2.0.0 (2026-12-07)
 
 * Possible to add a message when creating/updating/deleting all kinds of data. Message will be stored in the audit
